@@ -12,6 +12,10 @@
 #   git wt hook-create | hook-remove | guard     Claude Code hooks (JSON on stdin)
 set -euo pipefail
 
+# jq.exe on Windows ends every line with CRLF, so a value read from it never
+# equals one read from git. -b keeps LF there and changes nothing elsewhere.
+jq() { command jq -b "$@"; }
+
 WT_ROOT="${GIT_WT_ROOT:-$HOME/Worktrees}"
 PROJECTS_ROOT="${GIT_WT_PROJECTS:-$HOME/Projects}"
 SELF="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}")"
