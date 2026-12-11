@@ -12,7 +12,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { mergeDeep } from "./answers.ts";
+import { type Answers, mergeDeep } from "./answers.ts";
 import type { Ctx, Step } from "./context.ts";
 import { runInstallScript } from "./steps.ts";
 
@@ -78,6 +78,7 @@ export const HARNESSES: Harness[] = [
 /** Skills the TUI offers. Ours are directories under agents/skills/; the rest are owner/repo@skill for the skills CLI. */
 export const KNOWN_SKILLS = [
   { id: "git-workflow", label: "git-workflow: worktrees, Conventional Commits, git wt (this repo)" },
+  { id: "agent-orchestration", label: "agent-orchestration: subagents, briefs, review and merging (this repo)" },
   { id: "anthropics/skills@frontend-design", label: "frontend-design (anthropics/skills)" },
   { id: "vercel-labs/skills@find-skills", label: "find-skills (vercel-labs/skills)" },
 ];
@@ -180,16 +181,28 @@ export function ownSkillStep(name: string, harnesses: Harness[]): Step {
   };
 }
 
-export const BLOCK_START = "<!-- git-workflow:start";
-export const BLOCK_END = "<!-- git-workflow:end -->";
+/** A managed block's markers: its first line starts with `start`, its last line is `end`. */
+export const blockMarkers = (name: string) => ({ start: `<!-- ${name}:start`, end: `<!-- ${name}:end -->` });
 
-/** Put `block` (which carries its own start and end markers) into `text`: replace the old block, or append. */
+/** A managed block's name, from its first line: `<!-- <name>:start …`. */
+export function blockName(block: string): string {
+  const name = block.match(/^<!-- ([\w-]+):start/)?.[1];
+  if (!name) throw new Error(`A managed block starts with "<!-- <name>:start", not "${block.split("\n")[0]}"`);
+  return name;
+}
+
+/**
+ * Put `block` (which carries its own start and end markers) into `text`:
+ * replace the older block of the same name in place, or append it. Other
+ * blocks and the rest of the text stay as they were.
+ */
 export function upsertBlock(text: string, block: string): string {
+  const { start: startMarker, end: endMarker } = blockMarkers(blockName(block));
   const body = block.endsWith("\n") ? block : `${block}\n`;
-  const start = text.indexOf(BLOCK_START);
-  const end = text.indexOf(BLOCK_END, start);
+  const start = text.indexOf(startMarker);
+  const end = text.indexOf(endMarker, start);
   if (start >= 0 && end >= 0) {
-    let after = end + BLOCK_END.length;
+    let after = end + endMarker.length;
     if (text[after] === "\n") after++;
     return text.slice(0, start) + body + text.slice(after);
   }
@@ -197,23 +210,48 @@ export function upsertBlock(text: string, block: string): string {
   return `${text.replace(/\n*$/, "\n")}\n${body}`;
 }
 
-/** The git-workflow rules as each harness's global instructions. */
-export function instructionsStep(harnesses: Harness[]): Step {
+/** The managed blocks of global instructions, as files in the repo, in the order they go into a new file. */
+export const INSTRUCTION_BLOCKS = {
+  "git-workflow": "agents/skills/git-workflow/CLAUDE.global.md",
+  "working-with-the-user": "agents/instructions/working-with-the-user.md",
+};
+
+export type InstructionBlock = keyof typeof INSTRUCTION_BLOCKS;
+
+/**
+ * The blocks the answers want in every harness's global instructions: the
+ * rules for working with the user, and git-workflow's with that skill. None
+ * when instructions are off.
+ */
+export function instructionBlocks(a: Answers): InstructionBlock[] {
+  if (!a.agents.instructions) return [];
+  const git: InstructionBlock[] = a.agents.skills.includes("git-workflow") ? ["git-workflow"] : [];
+  return [...git, "working-with-the-user"];
+}
+
+export const readBlock = (repo: string, name: InstructionBlock) => readFileSync(join(repo, INSTRUCTION_BLOCKS[name]), "utf8");
+
+/** Upsert each block into `file`, writing it only when that changes it. Returns whether it changed. */
+export function writeBlocks(file: string, blocks: string[]): boolean {
+  const before = existsSync(file) ? readFileSync(file, "utf8") : "";
+  const after = blocks.reduce((text, block) => upsertBlock(text, block), before);
+  if (after === before) return false;
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, after);
+  return true;
+}
+
+/** The rules as each harness's global instructions, one managed block each. */
+export function instructionsStep(harnesses: Harness[], blocks: InstructionBlock[]): Step {
   return {
     id: "agent-instructions",
     title: "Global agent instructions",
-    detail: harnesses.map((h) => `~/${h.instructions}`),
+    detail: [`blocks: ${blocks.join(", ")}`, ...harnesses.map((h) => `~/${h.instructions}`)],
     async run(ctx) {
-      const block = readFileSync(join(ctx.repo, "agents", "skills", "git-workflow", "CLAUDE.global.md"), "utf8");
+      const texts = blocks.map((b) => readBlock(ctx.repo, b));
       const changed: string[] = [];
       for (const h of harnesses) {
-        const file = join(ctx.home, h.instructions);
-        const before = existsSync(file) ? readFileSync(file, "utf8") : "";
-        const after = upsertBlock(before, block);
-        if (after === before) continue;
-        mkdirSync(dirname(file), { recursive: true });
-        writeFileSync(file, after);
-        changed.push(`~/${h.instructions}`);
+        if (writeBlocks(join(ctx.home, h.instructions), texts)) changed.push(`~/${h.instructions}`);
       }
       return changed.length ? { status: "done", note: changed.join(", ") } : { status: "skipped", note: "up to date" };
     },

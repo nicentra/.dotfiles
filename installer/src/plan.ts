@@ -1,5 +1,14 @@
 // Answers + platform → the ordered steps of an install.
-import { claudeSettingsStep, externalSkillStep, HARNESSES, harnessStep, instructionsStep, ownSkillStep, parseSkill } from "./agents.ts";
+import {
+  claudeSettingsStep,
+  externalSkillStep,
+  HARNESSES,
+  harnessStep,
+  instructionBlocks,
+  instructionsStep,
+  ownSkillStep,
+  parseSkill,
+} from "./agents.ts";
 import type { Answers } from "./answers.ts";
 import type { Ctx, Step } from "./context.ts";
 import { githubLoginStep, gpgKeyStep, sshKeyStep } from "./github.ts";
@@ -130,7 +139,8 @@ export function agentSteps(a: Answers, notes: string[]): Step[] {
   for (const spec of a.agents.skills) {
     steps.push(parseSkill(spec).source ? externalSkillStep(spec, picked) : ownSkillStep(spec, picked));
   }
-  if (a.agents.instructions && a.agents.skills.includes("git-workflow")) steps.push(instructionsStep(picked));
+  const blocks = instructionBlocks(a);
+  if (blocks.length) steps.push(instructionsStep(picked, blocks));
   if (a.agents.claudeSettings && picked.some((h) => h.id === "claude")) steps.push(claudeSettingsStep());
   return steps;
 }
@@ -145,7 +155,12 @@ export function windowsSteps(a: Answers): Step[] {
   if (w.font) steps.push(windowsFontStep());
   if (w.terminal) steps.push(windowsTerminalStep());
   if (w.git) steps.push(windowsGitStep());
-  if (w.claude && a.agents.harnesses.includes("claude")) steps.push(windowsClaudeStep());
+  if (w.claude && a.agents.harnesses.includes("claude")) {
+    // install.sh --windows brings git-workflow and its block; the step adds our other skills and blocks.
+    const skills = a.agents.skills.filter((s) => !parseSkill(s).source && s !== "git-workflow");
+    const blocks = instructionBlocks(a).filter((b) => b !== "git-workflow");
+    steps.push(windowsClaudeStep(skills, blocks));
+  }
   if (w.trimPath) steps.push(trimWslPathStep());
   return steps;
 }

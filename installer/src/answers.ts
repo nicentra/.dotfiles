@@ -59,9 +59,9 @@ export interface Answers {
     harnesses: string[];
     /** Merge agents/claude/settings.json into ~/.claude/settings.json (with Claude Code). */
     claudeSettings: boolean;
-    /** The git-workflow rules as every picked harness's global instructions. */
+    /** The rules for working with the user, and git-workflow's with that skill, as every picked harness's global instructions. */
     instructions: boolean;
-    /** "git-workflow" (this repo) or owner/repo@skill for the skills CLI. */
+    /** A skill of this repo ("git-workflow", "agent-orchestration") or owner/repo@skill for the skills CLI. */
     skills: string[];
   };
   extras: {
@@ -78,7 +78,7 @@ export interface Answers {
     terminal: boolean;
     /** The shared git config and the identity for Git for Windows. */
     git: boolean;
-    /** The git-workflow skill and Claude Code settings on Windows (with Claude Code picked). */
+    /** Our skills, the global instructions and Claude Code settings on Windows (with Claude Code picked). */
     claude: boolean;
     /**
      * Stop WSL from appending Windows' PATH (appendWindowsPath = false), keeping
@@ -88,7 +88,12 @@ export interface Answers {
   };
 }
 
-export const DEFAULT_SKILLS = ["git-workflow", "anthropics/skills@frontend-design", "vercel-labs/skills@find-skills"];
+export const DEFAULT_SKILLS = [
+  "git-workflow",
+  "agent-orchestration",
+  "anthropics/skills@frontend-design",
+  "vercel-labs/skills@find-skills",
+];
 
 export const OMZ_PLUGINS = ["zsh-users/zsh-autosuggestions", "zsh-users/zsh-syntax-highlighting"];
 

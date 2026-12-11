@@ -291,7 +291,7 @@ const SCREENS: Screen[] = [
     when: (a) => a.agents.harnesses.length > 0,
     render: ({ a, next }) => {
       const options = [
-        { label: "The git-workflow rules as global instructions for each harness", value: "instructions" },
+        { label: "Global instructions for each harness: rules for working with you, and git-workflow's", value: "instructions" },
         ...(a.agents.harnesses.includes("claude")
           ? [{ label: "Claude Code settings from this repo (model, theme, vim mode)", value: "claudeSettings" }]
           : []),
@@ -344,7 +344,7 @@ const SCREENS: Screen[] = [
         { label: "Windows Terminal: Catppuccin Mocha and that font as defaults", value: "terminal" },
         { label: "git config and identity for Git for Windows", value: "git" },
         ...(a.agents.harnesses.includes("claude")
-          ? [{ label: "git-workflow skill and Claude Code settings on Windows", value: "claude" }]
+          ? [{ label: "This repo's skills, global instructions and Claude Code settings on Windows", value: "claude" }]
           : []),
         { label: "Drop Windows' PATH from WSL (keeps code, cursor, explorer.exe… as links)", value: "trimPath" },
       ];

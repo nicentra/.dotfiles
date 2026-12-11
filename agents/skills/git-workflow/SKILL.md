@@ -153,6 +153,13 @@ When conventions are on:
 - Non-conventional commit headers
 - Non-conventional `gh pr create`/`gh pr edit --title` values
 
+What the guard sees is the command before it runs, which has some consequences:
+- **Commit messages:** in a command that runs `git commit`, any `-m "…"` after it counts as the message, also another tool's (`pytest -m "slow"`), and also when the message itself is passed with `-F`. Run the commit in a call of its own.
+- **The branch:** it is the one checked out when the call starts. `git switch -c <branch> && git commit …` from the default branch is refused: make the branch in one call and commit in the next.
+- **The checkout:** the guard takes it from the first `git -C <path>`, else the first `cd <path>`, else the folder the call starts in. A path in a variable can't be read, so the guard checks the folder the call starts in. Write the path out.
+- **Secrets:** gitleaks scans the commits that exist when the call starts. A commit made in the same call as the push isn't scanned, and the next push is then blocked for a commit that is already on the remote. Commit and push in separate calls.
+- **Made-up secrets in tests** are flagged when they look real: a name with `password`, `secret`, `token` or `key` in it, given a long string of letters, digits and dashes. Write such a value as a phrase with spaces in it, which gitleaks lets through.
+
 ## Windows
 
 The same layout applies under `%USERPROFILE%` (`~/Projects`, `~/Worktrees`). `git wt` runs in Git Bash, which Claude Code uses for Bash and hooks. The Windows copy of this skill is synced from WSL with `install.sh --windows`. The skill lives in the dotfiles repo (`agents/skills/git-workflow`, linked into `~/.claude/skills`): edit it there, then rerun that.

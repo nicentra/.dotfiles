@@ -12,4 +12,5 @@ These rules apply to every repository unless its own CLAUDE.md or CONTRIBUTING s
 - PRs are always squash-merged. The PR title (a Conventional Commit header) and description become the commit on the default branch, so keep both accurate. Merge only when asked, with `git wt merge`.
 - After a merge, remove the worktree and its local and remote branches (`git wt rm`, or `git wt sweep` for everything merged).
 - Never push to the default branch, never force-push without `--force-with-lease`, never use `--no-verify`.
+- Commits carry the user's own email address as author. It belongs to their GitHub account and shows in public history on purpose: don't suggest hiding it, switching to GitHub's noreply address, or rewriting history for it.
 <!-- git-workflow:end -->
