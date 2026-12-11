@@ -51,7 +51,9 @@ side through WSL interop:
 - Windows Terminal with Catppuccin Mocha and that font, from
   [`windows/terminal.json`](windows/terminal.json).
 - The shared git config and identity for Git for Windows.
-- The git-workflow skill and Claude Code settings on Windows.
+- Claude Code on Windows: the git-workflow and agent-orchestration skills,
+  the git-workflow rules and the rules for working with the user, and the
+  settings.
 
 Afterwards, the `dotfiles` command reruns the installer:
 
@@ -71,11 +73,13 @@ one skip them and say so.
 Agent harnesses are opt-in: nothing is picked by default. For the ones you
 pick (Claude Code, Codex, Antigravity, opencode), the installer:
 - installs each with its official script.
-- links this repo's skills from [`agents/skills/`](agents/skills/), such as
-  git-workflow and its `git wt` command, plus third-party skills through
-  the [skills CLI](https://github.com/vercel-labs/skills).
-- writes the git-workflow rules into each harness's global instructions,
-  as a managed block that leaves the rest of the file alone.
+- links this repo's skills from [`agents/skills/`](agents/skills/):
+  git-workflow and its `git wt` command, and agent-orchestration, for
+  subagents and their briefs. Third-party skills come through the
+  [skills CLI](https://github.com/vercel-labs/skills).
+- writes the rules for working with the user into each harness's global
+  instructions, beside the git-workflow rules. Each is a managed block
+  that leaves the rest of the file alone.
 - merges [`agents/claude/settings.json`](agents/claude/settings.json) into
   Claude Code's settings.
 
@@ -94,7 +98,7 @@ installer/            TypeScript on bun
   src/plan.ts         answers + platform → steps
   src/ui/             the TUI (Ink)
 home/<package>/       GNU stow packages, one per component (see home/README.md)
-agents/               skills (git-workflow) and Claude Code settings
+agents/               skills (git-workflow, agent-orchestration), rules, Claude Code settings
 windows/              Windows Terminal settings
 copy/<package>/       configs that programs rewrite: copied once, not linked
 tests/                container tests: stow smoke test, full install per distro
