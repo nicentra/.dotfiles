@@ -66,9 +66,11 @@ if [ -n "$harnesses" ]; then
       if [ -L "$HOME/.claude/skills/git-workflow" ] && [ -f "$HOME/.claude/skills/git-workflow/SKILL.md" ]; then pass "claude sees git-workflow"; else fail "claude sees git-workflow"; fi
       if jq -e '.hooks.PreToolUse and .editorMode == "vim"' "$HOME/.claude/settings.json" >/dev/null; then pass "claude settings merged"; else fail "claude settings merged"; fi
       if grep -q 'git-workflow:start' "$HOME/.claude/CLAUDE.md"; then pass "claude instructions"; else fail "claude instructions"; fi
+      if grep -q 'working-with-the-user:start' "$HOME/.claude/CLAUDE.md"; then pass "claude rules for the user"; else fail "claude rules for the user"; fi
   fi
   if picked codex; then
     if grep -q 'git-workflow:start' "$HOME/.codex/AGENTS.md"; then pass "codex instructions"; else fail "codex instructions"; fi
+    if grep -q 'working-with-the-user:start' "$HOME/.codex/AGENTS.md"; then pass "codex rules for the user"; else fail "codex rules for the user"; fi
   fi
 fi
 

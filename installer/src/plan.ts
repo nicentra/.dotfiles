@@ -1,5 +1,14 @@
 // Answers + platform → the ordered steps of an install.
-import { claudeSettingsStep, externalSkillStep, HARNESSES, harnessStep, instructionsStep, ownSkillStep, parseSkill } from "./agents.ts";
+import {
+  claudeSettingsStep,
+  externalSkillStep,
+  HARNESSES,
+  harnessStep,
+  instructionBlocks,
+  instructionsStep,
+  ownSkillStep,
+  parseSkill,
+} from "./agents.ts";
 import type { Answers } from "./answers.ts";
 import type { Ctx, Step } from "./context.ts";
 import { githubLoginStep, gpgKeyStep, sshKeyStep } from "./github.ts";
@@ -130,7 +139,8 @@ export function agentSteps(a: Answers, notes: string[]): Step[] {
   for (const spec of a.agents.skills) {
     steps.push(parseSkill(spec).source ? externalSkillStep(spec, picked) : ownSkillStep(spec, picked));
   }
-  if (a.agents.instructions && a.agents.skills.includes("git-workflow")) steps.push(instructionsStep(picked));
+  const blocks = instructionBlocks(a);
+  if (blocks.length) steps.push(instructionsStep(picked, blocks));
   if (a.agents.claudeSettings && picked.some((h) => h.id === "claude")) steps.push(claudeSettingsStep());
   return steps;
 }

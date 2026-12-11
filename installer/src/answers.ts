@@ -59,7 +59,7 @@ export interface Answers {
     harnesses: string[];
     /** Merge agents/claude/settings.json into ~/.claude/settings.json (with Claude Code). */
     claudeSettings: boolean;
-    /** The git-workflow rules as every picked harness's global instructions. */
+    /** The rules for working with the user, and git-workflow's with that skill, as every picked harness's global instructions. */
     instructions: boolean;
     /** A skill of this repo ("git-workflow", "agent-orchestration") or owner/repo@skill for the skills CLI. */
     skills: string[];

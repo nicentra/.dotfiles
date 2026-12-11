@@ -291,7 +291,7 @@ const SCREENS: Screen[] = [
     when: (a) => a.agents.harnesses.length > 0,
     render: ({ a, next }) => {
       const options = [
-        { label: "The git-workflow rules as global instructions for each harness", value: "instructions" },
+        { label: "Global instructions for each harness: rules for working with you, and git-workflow's", value: "instructions" },
         ...(a.agents.harnesses.includes("claude")
           ? [{ label: "Claude Code settings from this repo (model, theme, vim mode)", value: "claudeSettings" }]
           : []),
