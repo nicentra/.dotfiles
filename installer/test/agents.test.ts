@@ -14,7 +14,7 @@ import {
 } from "../src/agents.ts";
 import { normalizeAnswers, presetAnswers } from "../src/answers.ts";
 import { agentSteps } from "../src/plan.ts";
-import { fakeCtx, platform } from "./helpers.ts";
+import { type FakeShell, fakeCtx, platform } from "./helpers.ts";
 
 const block = `${BLOCK_START} (managed) -->\n# Rules\n${BLOCK_END}\n`;
 
@@ -56,6 +56,18 @@ describe("skills", () => {
     symlinkSync(join(ctx.home, ".claude", "skills", "git-workflow", "bin", "git-wt"), gitWt);
     expect((await ownSkillStep("git-workflow", [harness("claude")]).run(ctx)).status).toBe("skipped");
   });
+
+  test("another skill of ours is linked like any, without git-workflow's git wt and installer", async () => {
+    const ctx = fakeCtx(platform("arch"), presetAnswers("workstation"));
+    expect((await ownSkillStep("agent-orchestration", [harness("claude"), harness("codex")]).run(ctx)).status).toBe("done");
+    const canonical = join(ctx.home, ".agents", "skills", "agent-orchestration");
+    expect(resolve(readlinkSync(canonical))).toBe(join(ctx.repo, "agents", "skills", "agent-orchestration"));
+    expect(readlinkSync(join(ctx.home, ".claude", "skills", "agent-orchestration"))).toBe(canonical);
+    expect(existsSync(join(ctx.home, ".claude", "skills", "agent-orchestration", "SKILL.md"))).toBe(true);
+    expect(existsSync(join(ctx.home, ".local", "bin", "git-wt"))).toBe(false);
+    expect((ctx.sh as FakeShell).ran).toEqual([]);
+    expect((await ownSkillStep("agent-orchestration", [harness("claude"), harness("codex")]).run(ctx)).status).toBe("skipped");
+  });
 });
 
 describe("agent steps", () => {
@@ -69,6 +81,7 @@ describe("agent steps", () => {
       "agent:claude",
       "agent:codex",
       "skill:git-workflow",
+      "skill:agent-orchestration",
       "skill:frontend-design",
       "skill:find-skills",
       "agent-instructions",

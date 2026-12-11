@@ -61,7 +61,7 @@ export interface Answers {
     claudeSettings: boolean;
     /** The git-workflow rules as every picked harness's global instructions. */
     instructions: boolean;
-    /** "git-workflow" (this repo) or owner/repo@skill for the skills CLI. */
+    /** A skill of this repo ("git-workflow", "agent-orchestration") or owner/repo@skill for the skills CLI. */
     skills: string[];
   };
   extras: {
@@ -88,7 +88,12 @@ export interface Answers {
   };
 }
 
-export const DEFAULT_SKILLS = ["git-workflow", "anthropics/skills@frontend-design", "vercel-labs/skills@find-skills"];
+export const DEFAULT_SKILLS = [
+  "git-workflow",
+  "agent-orchestration",
+  "anthropics/skills@frontend-design",
+  "vercel-labs/skills@find-skills",
+];
 
 export const OMZ_PLUGINS = ["zsh-users/zsh-autosuggestions", "zsh-users/zsh-syntax-highlighting"];
 

@@ -78,6 +78,7 @@ export const HARNESSES: Harness[] = [
 /** Skills the TUI offers. Ours are directories under agents/skills/; the rest are owner/repo@skill for the skills CLI. */
 export const KNOWN_SKILLS = [
   { id: "git-workflow", label: "git-workflow: worktrees, Conventional Commits, git wt (this repo)" },
+  { id: "agent-orchestration", label: "agent-orchestration: subagents, briefs, review and merging (this repo)" },
   { id: "anthropics/skills@frontend-design", label: "frontend-design (anthropics/skills)" },
   { id: "vercel-labs/skills@find-skills", label: "find-skills (vercel-labs/skills)" },
 ];
