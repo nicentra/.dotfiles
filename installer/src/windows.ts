@@ -2,7 +2,7 @@
 // winget apps, the Nerd Font, Windows Terminal, git config and Claude Code.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { mergeClaudeSettings } from "./agents.ts";
+import { type InstructionBlock, mergeClaudeSettings, readBlock, writeBlocks } from "./agents.ts";
 import { mergeDeep } from "./answers.ts";
 import type { Step } from "./context.ts";
 import { download, extract, latestGithubTag } from "./files.ts";
@@ -34,11 +34,13 @@ export interface WindowsHost {
   winget: string;
 }
 
-let cached: WindowsHost | undefined;
+/** Read once per shell, which is once per run; tests each bring a shell of their own. */
+const hosts = new WeakMap<Shell, WindowsHost>();
 
 /** Read the Windows user's folders through cmd.exe and wslpath. */
 export async function windowsHost(sh: Shell): Promise<WindowsHost> {
-  if (cached) return cached;
+  const known = hosts.get(sh);
+  if (known) return known;
   const env = async (name: string) => {
     const win = (await sh.capture([CMD, "/c", `echo %${name}%`], { cwd: WIN_CWD })).replace(/\r/g, "").trim();
     if (!win || win.startsWith("%")) throw new Error(`Couldn't read %${name}% from Windows`);
@@ -46,8 +48,9 @@ export async function windowsHost(sh: Shell): Promise<WindowsHost> {
   };
   const [profile, localAppData, temp] = await Promise.all([env("USERPROFILE"), env("LOCALAPPDATA"), env("TEMP")]);
   const winget = sh.which("winget.exe") ?? join(localAppData, "Microsoft", "WindowsApps", "winget.exe");
-  cached = { profile, localAppData, temp, winget };
-  return cached;
+  const host = { profile, localAppData, temp, winget };
+  hosts.set(sh, host);
+  return host;
 }
 
 const winPath = (sh: Shell, path: string) => sh.capture(["wslpath", "-w", path]);
@@ -197,22 +200,70 @@ export function windowsGitStep(): Step {
   };
 }
 
-export function windowsClaudeStep(): Step {
+/** Every file under `dir`, as paths relative to it; none when `dir` isn't there. */
+function filesUnder(dir: string, rel = ""): string[] {
+  if (!existsSync(join(dir, rel))) return [];
+  return readdirSync(join(dir, rel), { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? filesUnder(dir, join(rel, e.name)) : [join(rel, e.name)],
+  );
+}
+
+/**
+ * Make `dest` a copy of the directory `source`. An older copy is replaced as
+ * a whole, so files gone from `source` go from `dest` too. Returns whether it changed.
+ */
+export function copyDir(source: string, dest: string): boolean {
+  const files = filesUnder(source).sort();
+  if (!files.length) throw new Error(`${source} has no files to copy`);
+  const there = filesUnder(dest).sort();
+  const same =
+    files.length === there.length &&
+    files.every((f, i) => f === there[i] && readFileSync(join(source, f)).equals(readFileSync(join(dest, f))));
+  if (same) return false;
+  rmSync(dest, { recursive: true, force: true });
+  for (const f of files) {
+    mkdirSync(dirname(join(dest, f)), { recursive: true });
+    copyFileSync(join(source, f), join(dest, f));
+  }
+  return true;
+}
+
+/**
+ * Claude Code on Windows. git-workflow's install.sh --windows brings that
+ * skill, git wt, its hooks and its CLAUDE.md block. Then `skills`, our other
+ * skills, are copied beside it, and `blocks` go into CLAUDE.md.
+ */
+export function windowsClaudeStep(skills: string[], blocks: InstructionBlock[]): Step {
   return {
     id: "windows-claude",
     title: "Claude Code on Windows",
-    detail: ["git-workflow install.sh --windows", "merge agents/claude/settings.json into the Windows settings"],
+    detail: [
+      "git-workflow install.sh --windows",
+      ...(skills.length ? [`copy ${skills.join(", ")} to %USERPROFILE%\\.claude\\skills`] : []),
+      ...(blocks.length ? [`blocks: ${blocks.join(", ")} in %USERPROFILE%\\.claude\\CLAUDE.md`] : []),
+      "merge agents/claude/settings.json into the Windows settings",
+    ],
     async run(ctx) {
       const host = await windowsHost(ctx.sh);
-      const settings = join(host.profile, ".claude", "settings.json");
-      const watched = [settings, join(host.profile, ".claude", "CLAUDE.md")];
+      const claude = join(host.profile, ".claude");
+      const settings = join(claude, "settings.json");
+      const watched = [settings, join(claude, "CLAUDE.md")];
       const read = () => watched.map((f) => (existsSync(f) ? readFileSync(f, "utf8") : ""));
       const before = read();
-      // git-workflow mirrors itself to the Windows profile: skill, git-wt, hooks, CLAUDE.md block.
       await ctx.sh.run(["bash", join(ctx.repo, "agents", "skills", "git-workflow", "install.sh"), "--windows"], { cwd: WIN_CWD });
+      // Copies, as install.sh makes: Windows can't follow a link into the WSL filesystem.
+      const copied: string[] = [];
+      for (const name of skills) {
+        if (copyDir(join(ctx.repo, "agents", "skills", name), join(claude, "skills", name))) copied.push(name);
+      }
+      writeBlocks(
+        join(claude, "CLAUDE.md"),
+        blocks.map((b) => readBlock(ctx.repo, b)),
+      );
       const merged = mergeClaudeSettings(ctx.repo, settings);
       const after = read();
-      return merged || before.some((b, i) => b !== after[i]) ? { status: "done" } : { status: "skipped", note: "up to date" };
+      if (!merged && !copied.length && before.every((b, i) => b === after[i])) return { status: "skipped", note: "up to date" };
+      return { status: "done", note: copied.length ? `copied ${copied.join(", ")}` : undefined };
     },
   };
 }

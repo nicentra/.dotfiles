@@ -344,7 +344,7 @@ const SCREENS: Screen[] = [
         { label: "Windows Terminal: Catppuccin Mocha and that font as defaults", value: "terminal" },
         { label: "git config and identity for Git for Windows", value: "git" },
         ...(a.agents.harnesses.includes("claude")
-          ? [{ label: "git-workflow skill and Claude Code settings on Windows", value: "claude" }]
+          ? [{ label: "This repo's skills, global instructions and Claude Code settings on Windows", value: "claude" }]
           : []),
         { label: "Drop Windows' PATH from WSL (keeps code, cursor, explorer.exe… as links)", value: "trimPath" },
       ];

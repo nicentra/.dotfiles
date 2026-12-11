@@ -78,7 +78,7 @@ export interface Answers {
     terminal: boolean;
     /** The shared git config and the identity for Git for Windows. */
     git: boolean;
-    /** The git-workflow skill and Claude Code settings on Windows (with Claude Code picked). */
+    /** Our skills, the global instructions and Claude Code settings on Windows (with Claude Code picked). */
     claude: boolean;
     /**
      * Stop WSL from appending Windows' PATH (appendWindowsPath = false), keeping

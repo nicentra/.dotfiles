@@ -155,7 +155,12 @@ export function windowsSteps(a: Answers): Step[] {
   if (w.font) steps.push(windowsFontStep());
   if (w.terminal) steps.push(windowsTerminalStep());
   if (w.git) steps.push(windowsGitStep());
-  if (w.claude && a.agents.harnesses.includes("claude")) steps.push(windowsClaudeStep());
+  if (w.claude && a.agents.harnesses.includes("claude")) {
+    // install.sh --windows brings git-workflow and its block; the step adds our other skills and blocks.
+    const skills = a.agents.skills.filter((s) => !parseSkill(s).source && s !== "git-workflow");
+    const blocks = instructionBlocks(a).filter((b) => b !== "git-workflow");
+    steps.push(windowsClaudeStep(skills, blocks));
+  }
   if (w.trimPath) steps.push(trimWslPathStep());
   return steps;
 }
